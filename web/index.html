@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d2f25">
+  <meta name="description" content="PhishLens checks your Gmail inbox for phishing language, credential traps, and risky links.">
+  <title>PhishLens — Your inbox, under watch</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+  <div id="mobile-backdrop" class="mobile-backdrop" hidden></div>
+
+  <aside class="sidebar">
+    <a class="brand" href="#/command" aria-label="PhishLens home">
+      <span class="brand-mark" data-icon="shield"></span>
+      <span class="brand-name">Phish<em>Lens</em></span>
+    </a>
+
+    <div class="sidebar-label">Workspace</div>
+    <nav class="nav" aria-label="Main navigation">
+      <a class="nav-item active" href="#/command" data-view-link="command">
+        <span data-icon="inbox"></span>
+        <span>Command center</span>
+        <span class="nav-count" id="nav-count">0</span>
+      </a>
+      <a class="nav-item" href="#/lab" data-view-link="lab">
+        <span data-icon="beaker"></span>
+        <span>Threat lab</span>
+        <span class="nav-badge">Self-attack</span>
+      </a>
+      <a class="nav-item" href="#/how" data-view-link="how">
+        <span data-icon="book"></span>
+        <span>How it works</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-spacer"></div>
+    <div id="sidebar-account" class="sidebar-account">
+      <div class="sidebar-account-loading">
+        <span class="skeleton skeleton-line" style="width:60%"></span>
+        <span class="skeleton skeleton-line" style="width:85%"></span>
+      </div>
+    </div>
+    <div class="sidebar-foot">FastAPI · Gmail API · SQLite</div>
+  </aside>
+
+  <div class="main-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="topbar-status"><i class="status-dot"></i><span id="guard-label">Inbox guard active</span></span>
+        <span class="topbar-divider"></span>
+        <span id="last-checked" class="topbar-muted">Loading inbox…</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="sync-btn" class="btn btn-ghost" type="button">
+          <span data-icon="refresh" id="sync-icon"></span>
+          <span class="btn-text">Sync now</span>
+        </button>
+        <button id="connect-btn" class="btn btn-dark" type="button">
+          <span data-icon="mail"></span>
+          <span class="btn-text" id="connect-label">Connect Gmail</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- COMMAND CENTER -->
+      <section id="view-command" class="view" data-view="command">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="eyebrow-dot"></span>Email security desk</div>
+            <h1>Your inbox,<br><em>under watch.</em></h1>
+            <p id="hero-copy">PhishLens checks every message for phishing language, credential traps, and risky links — then tells you why in plain English.</p>
+          </div>
+          <div class="hero-side" aria-hidden="true">
+            <div class="radar-card">
+              <div class="radar-top">
+                <span class="radar-live"><i></i> Scan engine</span>
+                <span class="radar-ver">v1.0</span>
+              </div>
+              <div class="radar">
+                <span class="radar-ring r1"></span>
+                <span class="radar-ring r2"></span>
+                <span class="radar-ring r3"></span>
+                <span class="radar-sweep"></span>
+                <span class="radar-core" data-icon="shield"></span>
+                <span class="radar-tag tag-a">Language patterns</span>
+                <span class="radar-tag tag-b">Link traps</span>
+                <span class="radar-tag tag-c">Credential asks</span>
+              </div>
+              <div class="radar-bottom">
+                <span>Every message checked</span>
+                <strong>Model + rules</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="demo-banner" class="banner" role="status"></div>
+
+        <section class="stats-grid" aria-label="Inbox summary">
+          <article class="stat-card featured">
+            <div class="stat-top">
+              <span class="stat-label">Emails checked</span>
+              <span class="stat-icon" data-icon="mail"></span>
+            </div>
+            <div>
+              <div class="stat-value" id="stat-total">–</div>
+              <div class="stat-foot" id="stat-total-foot"><span data-icon="zap"></span>Scanned before you open them</div>
+            </div>
+          </article>
+          <article class="stat-card accent-danger">
+            <div class="stat-top">
+              <span class="stat-label">High risk</span>
+              <span class="stat-icon" data-icon="alert"></span>
+            </div>
+            <div>
+              <div class="stat-value" id="stat-phishing">–</div>
+              <div class="stat-foot">Likely phishing · do not engage</div>
+            </div>
+          </article>
+          <article class="stat-card accent-warn">
+            <div class="stat-top">
+              <span class="stat-label">Needs review</span>
+              <span class="stat-icon" data-icon="eye"></span>
+            </div>
+            <div>
+              <div class="stat-value" id="stat-suspicious">–</div>
+              <div class="stat-foot">Suspicious signals to verify</div>
+            </div>
+          </article>
+          <article class="stat-card accent-safe">
+            <div class="stat-top">
+              <span class="stat-label">Looks safe</span>
+              <span class="stat-icon" data-icon="check"></span>
+            </div>
+            <div>
+              <div class="stat-value" id="stat-safe">–</div>
+              <div class="stat-foot">No strong phishing signals</div>
+            </div>
+          </article>
+        </section>
+
+        <section class="inbox-grid">
+          <div class="panel inbox-panel">
+            <div class="panel-head">
+              <div>
+                <div class="eyebrow tiny"><span data-icon="inbox"></span>Triage queue</div>
+                <h2>Inbox guard</h2>
+              </div>
+              <span class="scan-count" id="scan-count">0 checked</span>
+            </div>
+            <div class="inbox-tools">
+              <div class="filter-chips" id="filter-chips" role="group" aria-label="Filter emails">
+                <button class="chip active" type="button" data-filter="all">All <span id="count-all">0</span></button>
+                <button class="chip" type="button" data-filter="phishing">High risk <span id="count-phishing">0</span></button>
+                <button class="chip" type="button" data-filter="suspicious">Review <span id="count-suspicious">0</span></button>
+                <button class="chip" type="button" data-filter="safe">Safe <span id="count-safe">0</span></button>
+              </div>
+              <label class="search-box">
+                <span data-icon="search"></span>
+                <input id="search-input" type="search" placeholder="Search sender or subject" autocomplete="off" aria-label="Search emails">
+              </label>
+            </div>
+            <div id="email-list" class="email-list" aria-label="Emails"></div>
+            <div id="empty-list" class="empty-state" hidden>
+              <span class="empty-icon" data-icon="search"></span>
+              <strong>No emails match this view.</strong>
+              <p>Try another filter, clear the search, or sync your inbox.</p>
+            </div>
+          </div>
+
+          <aside id="detail-panel" class="panel detail-panel" aria-live="polite" aria-label="Email risk report">
+            <button id="detail-close" class="detail-close" type="button" aria-label="Close email report"><span data-icon="x"></span></button>
+            <div id="detail-content"></div>
+          </aside>
+        </section>
+      </section>
+
+      <!-- THREAT LAB -->
+      <section id="view-lab" class="view" data-view="lab" hidden>
+        <div class="page-head">
+          <div class="eyebrow"><span class="eyebrow-dot"></span>Self-attacking detector</div>
+          <h1>It attacks itself, so it gets <em>harder to fool.</em></h1>
+          <p>One module rewrites phishing emails to slip past the detector. The misses become new training examples, the model retrains, and the same locked test set checks whether the defense actually improved.</p>
+        </div>
+
+        <div class="lab-metrics">
+          <article class="metric-card">
+            <div class="metric-label">Before retraining</div>
+            <div class="metric-value" id="lab-baseline">–</div>
+            <div class="metric-sub" id="lab-baseline-sub">Mean evasion on the locked test</div>
+          </article>
+          <article class="metric-card highlight">
+            <div class="metric-label">After retraining</div>
+            <div class="metric-value" id="lab-final">–</div>
+            <div class="metric-sub"><span id="lab-final-delta">–</span> <span id="lab-final-sub">vs. baseline</span></div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-label">Missed attacks learned</div>
+            <div class="metric-value" id="lab-learned">–</div>
+            <div class="metric-sub" id="lab-learned-sub">New rewriting variants added to training</div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-label">Clean test accuracy</div>
+            <div class="metric-value" id="lab-clean">–</div>
+            <div class="metric-sub" id="lab-clean-sub">On the untouched test set</div>
+          </article>
+        </div>
+
+        <div class="lab-grid">
+          <div class="panel chart-panel">
+            <div class="chart-head">
+              <div>
+                <div class="eyebrow tiny"><span data-icon="beaker"></span>Closed test setup</div>
+                <h2>Held-out evasion by round</h2>
+              </div>
+              <div class="legend" aria-label="Chart legend">
+                <span><i class="legend-mean"></i>Mean evasion</span>
+                <span><i class="legend-any"></i>Evaded by any restart</span>
+              </div>
+            </div>
+            <div id="lab-chart-wrap" class="chart-wrap" role="img" aria-label="Line chart of held-out evasion by round, loading.">
+              <div class="chart-loading"><span class="spinner"></span>Loading attack history…</div>
+            </div>
+            <p class="chart-note">Round 0 is the clean-train detector. Each later round attacks development samples, learns from misses, retrains, then scores the same locked test set. The test set never trains the model.</p>
+          </div>
+
+          <div class="lab-side">
+            <div class="panel lab-how">
+              <div class="eyebrow tiny">How the drill runs</div>
+              <h3>Attack. Learn.<br>Retrain. Re-test.</h3>
+              <div class="step-list">
+                <div class="step-item">
+                  <span class="step-num">01</span>
+                  <div><strong>Rewrite</strong><span>Leetspeak, lookalike letters, zero-width characters, separators, and masked URLs.</span></div>
+                </div>
+                <div class="step-item">
+                  <span class="step-num">02</span>
+                  <div><strong>Keep the misses</strong><span>Any rewrite that reads as safe gets added to the phishing training pool.</span></div>
+                </div>
+                <div class="step-item">
+                  <span class="step-num">03</span>
+                  <div><strong>Retrain and re-test</strong><span>A new model is trained from scratch and scored on the same locked test set.</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="lab-run">
+              <div class="eyebrow tiny light">Try it yourself</div>
+              <h3>Run a live drill</h3>
+              <p>Five rounds of attack and retrain, right now. Takes about eight seconds.</p>
+              <button id="lab-run-btn" class="btn btn-lime btn-block" type="button">
+                <span data-icon="play"></span>
+                <span class="btn-text">Run a live drill</span>
+              </button>
+              <div id="lab-run-note" class="lab-run-note">Results load from the latest saved run.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel table-panel">
+          <div class="eyebrow tiny"><span data-icon="book"></span>Round-by-round report</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Round</th>
+                  <th>New misses</th>
+                  <th>Train size</th>
+                  <th>Clean acc.</th>
+                  <th>Phish recall</th>
+                  <th>Benign FPR</th>
+                  <th>Evasion (mean)</th>
+                  <th>Evasion (any)</th>
+                </tr>
+              </thead>
+              <tbody id="lab-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- HOW IT WORKS -->
+      <section id="view-how" class="view" data-view="how" hidden>
+        <div class="page-head">
+          <div class="eyebrow"><span class="eyebrow-dot"></span>How it works</div>
+          <h1>From inbox to verdict, <em>in one pass.</em></h1>
+          <p>PhishLens connects with read-only Gmail access, scores each incoming message, and shows the evidence behind every call. No black box, no mystery score.</p>
+        </div>
+
+        <div class="how-steps">
+          <article class="how-card">
+            <span class="num">01</span>
+            <span class="how-icon" data-icon="mail"></span>
+            <h3>Connect your inbox</h3>
+            <p>Sign in with Google. PhishLens asks only for permission to read your Gmail messages. It cannot send, delete, or change anything.</p>
+          </article>
+          <article class="how-card">
+            <span class="num">02</span>
+            <span class="how-icon" data-icon="eye"></span>
+            <h3>Every email gets checked</h3>
+            <p>A character n-gram model scores the language. A rules layer looks for urgent deadlines, credential requests, payment pressure, and risky links.</p>
+          </article>
+          <article class="how-card">
+            <span class="num">03</span>
+            <span class="how-icon" data-icon="zap"></span>
+            <h3>Get a verdict you can read</h3>
+            <p>Each message gets a risk score, a plain-English reason list, and every link with its warning signs. The dashboard refreshes automatically while it is open.</p>
+          </article>
+        </div>
+
+        <div class="pipeline" aria-label="Processing pipeline">
+          <div class="pipe-node"><span class="node-icon" data-icon="mail"></span><div><small>Step 01</small>Gmail inbox</div></div>
+          <span class="pipe-arrow" data-icon="arrow-right"></span>
+          <div class="pipe-node"><span class="node-icon" data-icon="refresh"></span><div><small>Step 02</small>Read-only sync</div></div>
+          <span class="pipe-arrow" data-icon="arrow-right"></span>
+          <div class="pipe-node"><span class="node-icon" data-icon="beaker"></span><div><small>Step 03</small>PhishLens model</div></div>
+          <span class="pipe-arrow" data-icon="arrow-right"></span>
+          <div class="pipe-node"><span class="node-icon" data-icon="shield"></span><div><small>Step 04</small>Risk + link rules</div></div>
+          <span class="pipe-arrow" data-icon="arrow-right"></span>
+          <div class="pipe-node"><span class="node-icon" data-icon="inbox"></span><div><small>Step 05</small>Your dashboard</div></div>
+        </div>
+
+        <div class="how-grid">
+          <div id="gmail-setup" class="panel setup-panel">
+            <div class="eyebrow tiny"><span data-icon="lock"></span>Bring your own inbox</div>
+            <h3>Connect Gmail in four steps</h3>
+            <ol class="setup-list">
+              <li>Create a project in <strong>Google Cloud Console</strong>, then enable the <strong>Gmail API</strong>.</li>
+              <li>Open <strong>Google Auth Platform → Clients</strong> and create an <strong>OAuth client ID</strong> for a Web application.</li>
+              <li>Add this exact redirect URI to the client:</li>
+            </ol>
+            <div class="code-row">
+              <code class="redirect-uri">http://localhost:8000/auth/google/callback</code>
+              <button class="icon-btn" type="button" data-copy="" aria-label="Copy redirect URI"><span data-icon="copy"></span></button>
+            </div>
+            <ol class="setup-list setup-list-continue" start="4">
+              <li>Copy <code>.env.example</code> to <code>.env</code>, paste your client ID and secret, then restart the server.</li>
+            </ol>
+            <div class="code-row">
+              <code>GOOGLE_CLIENT_ID=...  GOOGLE_CLIENT_SECRET=...</code>
+              <button class="icon-btn" type="button" data-copy-target=".env-keys" aria-label="Copy environment key names"><span data-icon="copy"></span></button>
+            </div>
+            <p class="setup-note">For a hosted version, set <code>APP_BASE_URL</code> to your public origin and add the matching redirect URI in Google Cloud. Until keys are added, the demo inbox works without setup.</p>
+          </div>
+
+          <div class="panel privacy-panel">
+            <div class="eyebrow tiny"><span data-icon="shield"></span>Privacy and scope</div>
+            <h3>Read-only by design</h3>
+            <ul class="privacy-list">
+              <li><span class="privacy-icon" data-icon="lock"></span><div><strong>One permission.</strong><span>PhishLens requests Gmail read-only access. It cannot send, delete, label, or modify mail.</span></div></li>
+              <li><span class="privacy-icon" data-icon="eye"></span><div><strong>Local storage.</strong><span>Scanned summaries and OAuth tokens stay in a local SQLite database on your server.</span></div></li>
+              <li><span class="privacy-icon" data-icon="refresh"></span><div><strong>Automatic checks.</strong><span>The dashboard checks the newest inbox messages every 25 seconds while it is open. Each new message is scanned once.</span></div></li>
+              <li><span class="privacy-icon" data-icon="logout"></span><div><strong>One-click disconnect.</strong><span>Disconnecting removes the stored tokens and saved Gmail messages, then restores the demo inbox.</span></div></li>
+            </ul>
+            <div class="stack-row" aria-label="Technology stack">
+              <span class="stack-pill">FastAPI</span>
+              <span class="stack-pill">Gmail API</span>
+              <span class="stack-pill">OAuth 2.0</span>
+              <span class="stack-pill">SQLite</span>
+              <span class="stack-pill">Character n-grams</span>
+              <span class="stack-pill">Vanilla JS</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel notes-panel">
+          <div class="eyebrow tiny"><span data-icon="info"></span>Good to know</div>
+          <h3>Built as a portfolio project, with honest limits.</h3>
+          <p>The bundled training corpus is small and hand-written, and the detector is a bag-of-n-grams model. It catches the patterns it was trained on, not every phishing trick. A “looks safe” verdict is a second opinion, not a guarantee. For a real deployment, add sender authentication checks (SPF, DKIM, DMARC), a larger labeled corpus, and encrypted token storage.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      <span>PhishLens · Email phishing triage dashboard</span>
+      <span>Advisory only — verify unexpected requests through a channel you trust.</span>
+    </footer>
+  </div>
+
+  <!-- Gmail setup dialog -->
+  <dialog id="setup-dialog" class="modal" aria-labelledby="setup-dialog-title">
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close-dialog="setup-dialog" aria-label="Close"><span data-icon="x"></span></button>
+      <span class="modal-icon" data-icon="mail"></span>
+      <div class="eyebrow tiny">Connect Gmail</div>
+      <h2 id="setup-dialog-title">Two keys unlock your real inbox.</h2>
+      <p class="modal-copy">The demo inbox is already live. To connect Gmail, add a Google OAuth client to the server:</p>
+      <ol class="modal-steps">
+        <li>Enable the <strong>Gmail API</strong> in Google Cloud Console.</li>
+        <li>Create an <strong>OAuth web client</strong> and add the redirect URI below.</li>
+        <li>Put the client ID and secret in <code>.env</code>, then restart the server.</li>
+      </ol>
+      <div class="code-row">
+        <code class="redirect-uri">http://localhost:8000/auth/google/callback</code>
+        <button class="icon-btn" type="button" data-copy="" aria-label="Copy redirect URI"><span data-icon="copy"></span></button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close-dialog="setup-dialog">Not now</button>
+        <button class="btn btn-dark" id="open-guide-btn" type="button">
+          <span data-icon="book"></span>
+          <span class="btn-text">Full setup guide</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Disconnect dialog -->
+  <dialog id="disconnect-dialog" class="modal" aria-labelledby="disconnect-title">
+    <div class="modal-card">
+      <button class="modal-close" type="button" data-close-dialog="disconnect-dialog" aria-label="Close"><span data-icon="x"></span></button>
+      <span class="modal-icon warn" data-icon="logout"></span>
+      <div class="eyebrow tiny">Disconnect Gmail</div>
+      <h2 id="disconnect-title">Remove this inbox from PhishLens?</h2>
+      <p class="modal-copy">This deletes the stored Google tokens and every Gmail message saved on the server. You can reconnect at any time. The demo inbox comes back.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close-dialog="disconnect-dialog">Keep connected</button>
+        <button class="btn btn-danger" id="confirm-disconnect-btn" type="button">
+          <span data-icon="logout"></span>
+          <span class="btn-text">Disconnect</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <span class="env-keys" hidden>GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET</span>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

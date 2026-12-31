@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phish-loop"
+version = "0.1.0"
+description = "A self-attacking phishing detector with closed-loop adversarial retraining."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+phish-loop = "phish_loop.cli:main"
+
+[tool.setuptools]
+packages = ["phish_loop"]
+
+[tool.setuptools.package-data]
+phish_loop = ["data/*.txt"]

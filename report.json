@@ -1,0 +1,92 @@
+{
+  "seed": 7,
+  "rounds": 5,
+  "attack_budget": 24,
+  "attack_restarts": 3,
+  "threshold": 0.5,
+  "dataset": {
+    "train": {
+      "total": 80,
+      "phishing": 40,
+      "benign": 40
+    },
+    "attack_dev": {
+      "phishing": 20,
+      "benign": 20
+    },
+    "test": {
+      "total": 40,
+      "phishing": 20,
+      "benign": 20
+    }
+  },
+  "test_fingerprint": "d89bb2b80b64b40a2ad120d55778ab80ef1e52e2690224af458ad1de311f1101",
+  "history": [
+    {
+      "round": 0,
+      "misses_found": 0,
+      "misses_added": 0,
+      "training_examples": 80,
+      "clean_test_accuracy": 0.975,
+      "phishing_recall": 0.95,
+      "benign_false_positive_rate": 0.0,
+      "attacked_evasion_rate": 0.43333333333333335,
+      "evaded_by_any_restart": 0.55
+    },
+    {
+      "round": 1,
+      "misses_found": 23,
+      "misses_added": 21,
+      "training_examples": 101,
+      "clean_test_accuracy": 0.95,
+      "phishing_recall": 1.0,
+      "benign_false_positive_rate": 0.1,
+      "attacked_evasion_rate": 0.13333333333333333,
+      "evaded_by_any_restart": 0.15
+    },
+    {
+      "round": 2,
+      "misses_found": 2,
+      "misses_added": 2,
+      "training_examples": 103,
+      "clean_test_accuracy": 1.0,
+      "phishing_recall": 1.0,
+      "benign_false_positive_rate": 0.0,
+      "attacked_evasion_rate": 0.08333333333333333,
+      "evaded_by_any_restart": 0.15
+    },
+    {
+      "round": 3,
+      "misses_found": 2,
+      "misses_added": 2,
+      "training_examples": 105,
+      "clean_test_accuracy": 1.0,
+      "phishing_recall": 1.0,
+      "benign_false_positive_rate": 0.0,
+      "attacked_evasion_rate": 0.06666666666666667,
+      "evaded_by_any_restart": 0.1
+    },
+    {
+      "round": 4,
+      "misses_found": 0,
+      "misses_added": 0,
+      "training_examples": 105,
+      "clean_test_accuracy": 1.0,
+      "phishing_recall": 1.0,
+      "benign_false_positive_rate": 0.0,
+      "attacked_evasion_rate": 0.06666666666666667,
+      "evaded_by_any_restart": 0.1
+    },
+    {
+      "round": 5,
+      "misses_found": 0,
+      "misses_added": 0,
+      "training_examples": 105,
+      "clean_test_accuracy": 1.0,
+      "phishing_recall": 1.0,
+      "benign_false_positive_rate": 0.0,
+      "attacked_evasion_rate": 0.06666666666666667,
+      "evaded_by_any_restart": 0.1
+    }
+  ]
+}
